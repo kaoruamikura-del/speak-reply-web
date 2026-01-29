@@ -1,0 +1,68 @@
+# 標準フレーズ集
+
+# Zoom関連
+zoom:
+  required: |
+    打ち合わせにつきましては、Zoomでのお打ち合わせをお願いしております。
+    Musubimeよりご希望の日時をご予約いただけますと幸いです。
+  
+  musubime_booking: |
+    Zoomのご予約はMusubimeよりお願いいたします。
+
+# 投稿関連
+posting:
+  time_guidance: |
+    投稿時間につきましては、これまでの投稿の傾向から伸びやすい時間にご投稿ください。
+  
+  do_not_specify_time: true
+
+# Musubime関連
+musubime:
+  submission: |
+    ご提出はMusubime上での共有をお願いいたします。
+  
+  schedule_change: |
+    スケジュールの変更をご希望の場合は、メールにてご希望の日程をお知らせいただけますと幸いです。
+    こちらで反映させていただきます。
+  
+  cannot_change_by_influencer: |
+    インフルエンサー様側ではMusubime上でのスケジュール変更ができない仕様となっております。
+
+# QR/URL関連
+qr_url:
+  location: |
+    QRコードおよびPR用URLは、Musubime上で構成案をクリックしてご確認いただけます。
+  
+  not_visible_guidance: |
+    もしMusubime上でご確認いただけない場合は、お手数ですがメールにてお知らせください。
+  
+  no_screenshot_request: |
+    スクリーンショットのご依頼は控えさせていただいております。
+
+# 配慮フレーズ
+consideration:
+  busy: "お忙しいところ恐れ入りますが、"
+  health: "体調を崩されているとのこと、どうぞご無理をなさらずお大事になさってください。"
+  delay_understanding: "ご事情承知いたしました。"
+
+# 感謝フレーズ
+thanks:
+  contact: "ご連絡いただきありがとうございます。"
+  submission: "ご提出いただきありがとうございます。"
+  interest: "ご興味をお持ちいただき、誠にありがとうございます。"
+
+# 締めくくり
+closing:
+  questions: "何かご不明な点がございましたら、お気軽にお知らせください。"
+  regards: "何卒よろしくお願いいたします。"
+
+# PR進行フロー説明
+pr_flow:
+  basic: |
+    PR案件の基本的な流れは以下の通りです。
+    1. メールで条件合意
+    2. Zoom打ち合わせ（必須、Musubimeで予約）
+    3. Musubimeで公開日/構成案/初稿提出
+    4. 構成案確認後、QR/URLを添付して返却
+    5. 初稿確認後、返却
+    6. 公開

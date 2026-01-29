@@ -1,0 +1,68 @@
+# 返信テンプレート
+
+# フェーズ別テンプレートベース
+# 実際の生成はPythonコードで動的に行う
+
+common:
+  greeting: "お世話になっております。"
+  thanks: "ご連絡いただきありがとうございます。"
+  closing: "何かご不明な点がございましたら、お気軽にお知らせください。"
+  signature: |
+    何卒よろしくお願いいたします。
+
+    {company_name}
+    {sender_name}
+
+P0_initial_response:
+  subject: "Re: PR案件のご依頼について"
+  purpose: "3点確認（報酬/視聴者データ/コンテンツ案）"
+  include:
+    - zoom_required
+    - musubime_reservation
+
+P1_negotiation:
+  subject: "Re: PR案件条件のご確認"
+  purpose: "条件交渉の返信"
+
+P2_content_alignment:
+  subject: "Re: コンテンツ内容のすり合わせ"
+  purpose: "コンテンツのコンセプトや方向性の確認"
+
+P3_musubime_login:
+  subject: "Re: Musubimeご利用について"
+  purpose: "Musubimeログイン/使い方ガイド"
+
+P4_zoom_scheduling:
+  subject: "Re: Zoom打ち合わせ日程のご連絡"
+  purpose: "Zoom日程調整"
+  include:
+    - musubime_reservation
+
+P5_draft_submission:
+  subject: "Re: 構成案について"
+  purpose: "構成案提出確認とQR/URL返却予告"
+
+P6_first_draft:
+  subject: "Re: 初稿のご確認"
+  purpose: "初稿確認と返却予告"
+
+P7_publication:
+  subject: "Re: 公開について"
+  purpose: "公開関連の返信"
+  note: "投稿時間を聞かれたら指定しない"
+
+P8_delay:
+  subject: "Re: スケジュールにつきまして"
+  purpose: "遅延/体調不良への配慮返信"
+  include:
+    - schedule_change_via_email
+
+P9_qr_url_inquiry:
+  subject: "Re: QRコード/URLについて"
+  purpose: "QR/URLの確認方法案内"
+  include:
+    - qr_url_location
+
+P10_reminder:
+  subject: "Re: ご確認のお願い"
+  purpose: "リマインド"

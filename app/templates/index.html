@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+<html lang="ja">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Speak Influencer Email Assistant</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+
+<body>
+    <div class="container">
+        <header>
+            <img src="{{ url_for('static', filename='logo.png') }}" alt="Speak Logo" class="logo">
+            <h1>Influencer Email Assistant</h1>
+            <div class="subtitle">AI-Powered Response System</div>
+            {% if api_configured %}
+            <span class="badge badge-success">AI Mode</span>
+            {% else %}
+            <span class="badge badge-warning">Template Mode</span>
+            {% endif %}
+        </header>
+
+        <main>
+            <section class="input-section">
+                <h2>入力</h2>
+
+                <div class="form-group">
+                    <label for="email_text">相手からのメール本文 <span class="required">*</span></label>
+                    <textarea id="email_text" rows="10" placeholder="メール本文をここに貼り付けてください..."></textarea>
+                </div>
+
+                <div class="form-group">
+                    <label for="user_instruction">AIへの指示・補足 (任意)</label>
+                    <textarea id="user_instruction" style="min-height: 80px;"
+                        placeholder="例：追加費用30万円で依頼したい。文脈を重視したいため制作もお願いしたいと伝えて。"></textarea>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="sender_name">こちらの差出人名（任意）</label>
+                        <input type="text" id="sender_name" placeholder="例: 田中太郎">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="company_name">会社名表記</label>
+                        <select id="company_name">
+                            <option value="Speak">Speak</option>
+                            <option value="スピーク">スピーク</option>
+                            <option value="Speakeasy Labs">Speakeasy Labs</option>
+                            <option value="スピークジャパン合同会社">スピークジャパン合同会社</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label for="phase_override">フェーズを指定（任意）</label>
+                    <select id="phase_override">
+                        <option value="">自動判定</option>
+                        <option value="P0">P0 - 初回依頼後の最初の返信（3点確認）</option>
+                        <option value="P1">P1 - 条件提示/交渉</option>
+                        <option value="P2">P2 - コンテンツ内容すり合わせ</option>
+                        <option value="P3">P3 - Musubimeログイン/基本情報入力</option>
+                        <option value="P4">P4 - Zoom日程調整(Musubime内)</option>
+                        <option value="P5">P5 - 構成案提出/修正</option>
+                        <option value="P6">P6 - 初稿提出/修正</option>
+                        <option value="P7">P7 - 公開前後</option>
+                        <option value="P8">P8 - 納期遅延/体調不良</option>
+                        <option value="P9">P9 - QR/URL確認依頼</option>
+                        <option value="P10">P10 - リマインド</option>
+                        <option value="C1">C1 - プレミアムアカウントのログイン情報付与</option>
+                    </select>
+                </div>
+
+                <div class="form-group checkbox-row">
+                    <input type="checkbox" id="add_c1" class="phase-checkbox">
+                    <label for="add_c1">プレミアムアカウント情報を案内する</label>
+                </div>
+
+                <!-- Negotiation Checklist -->
+                <div id="negotiation_checklist_container" class="negotiation-checklist">
+                    <h3>交渉項目チェックリスト</h3>
+                    <p class="checklist-hint">返信文に含めたい（質問したい）項目にチェックを入れてください。チェックされた項目が返信に含まれます。</p>
+                    <div class="checklist-items">
+                        {% for item in negotiation_items %}
+                        <div class="checklist-item">
+                            <input type="checkbox" id="check_{{ item.key }}" data-key="{{ item.key }}">
+                            <label for="check_{{ item.key }}">{{ item.label }}</label>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+
+                <button id="generate_btn" class="btn-primary">
+                    <span class="btn-icon">✨</span>
+                    返信を生成
+                </button>
+            </section>
+
+            <section id="result_section" class="result-section hidden">
+                <h2>生成結果 <span id="ai_badge" class="badge badge-info hidden">🤖 AI生成</span></h2>
+
+                <div id="ai_error_alert" class="alert alert-error hidden">
+                    <strong>⚠️ AIエラー</strong>
+                    <p id="ai_error_message"></p>
+                    <p>テンプレートベースの返信にフォールバックしました。</p>
+                </div>
+
+                <div id="confirmation_alert" class="alert alert-warning hidden">
+                    <strong>⚠️ 確認が必要です</strong>
+                    <ul id="confirmation_list"></ul>
+                </div>
+
+                <div class="output-group">
+                    <label>件名</label>
+                    <div class="output-box">
+                        <input type="text" id="output_subject" class="editable-output" readonly>
+                        <button class="btn-copy" data-target="output_subject" title="コピー">📋</button>
+                    </div>
+                </div>
+
+                <div class="output-group">
+                    <label>本文</label>
+                    <div class="output-box output-body-container">
+                        <textarea id="output_body" class="editable-output" readonly></textarea>
+                        <button class="btn-copy" data-target="output_body" title="コピー">📋</button>
+                    </div>
+                </div>
+
+                <details class="analysis-details">
+                    <summary>解析結果を表示</summary>
+                    <div class="analysis-content">
+                        <table class="analysis-table">
+                            <tr>
+                                <th>フェーズ</th>
+                                <td id="analysis_phase"></td>
+                            </tr>
+                            <tr>
+                                <th>信頼度</th>
+                                <td id="analysis_confidence"></td>
+                            </tr>
+                            <tr>
+                                <th>宛名（相手側差出人）</th>
+                                <td id="analysis_sender"></td>
+                            </tr>
+                            <tr>
+                                <th>差出人（相手側宛先）</th>
+                                <td id="analysis_recipient"></td>
+                            </tr>
+                            <tr>
+                                <th>言及された日程</th>
+                                <td id="analysis_dates"></td>
+                            </tr>
+                            <tr>
+                                <th>報酬情報</th>
+                                <td id="analysis_reward"></td>
+                            </tr>
+                            <tr>
+                                <th>媒体</th>
+                                <td id="analysis_media"></td>
+                            </tr>
+                            <tr>
+                                <th>特定の質問</th>
+                                <td id="analysis_inquiries"></td>
+                            </tr>
+                        </table>
+                    </div>
+                </details>
+            </section>
+
+            <section class="phase-reference">
+                <details>
+                    <summary>フェーズ分類リファレンス</summary>
+                    <div class="phase-list">
+                        <div class="phase-item"><strong>P0</strong> 初回依頼後の最初の返信（3点確認）</div>
+                        <div class="phase-item"><strong>P1</strong> 条件提示/交渉</div>
+                        <div class="phase-item"><strong>P2</strong> コンテンツ内容すり合わせ</div>
+                        <div class="phase-item"><strong>P3</strong> Musubimeログイン/基本情報入力</div>
+                        <div class="phase-item"><strong>P4</strong> Zoom日程調整(Musubime内)</div>
+                        <div class="phase-item"><strong>P5</strong> 構成案提出/修正</div>
+                        <div class="phase-item"><strong>P6</strong> 初稿提出/修正</div>
+                        <div class="phase-item"><strong>P7</strong> 公開前後</div>
+                        <div class="phase-item"><strong>P8</strong> 納期遅延/体調不良</div>
+                        <div class="phase-item"><strong>P9</strong> QR/URL確認依頼</div>
+                        <div class="phase-item"><strong>P10</strong> リマインド</div>
+                        <div class="phase-item"><strong>C1</strong> プレミアムアカウントのログイン情報付与</div>
+                    </div>
+                </details>
+            </section>
+        </main>
+
+        <footer>
+            <p>Speak Influencer Marketing - Email Assistant Tool</p>
+        </footer>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            const generateBtn = document.getElementById('generate_btn');
+            const resultSection = document.getElementById('result_section');
+            const confirmationAlert = document.getElementById('confirmation_alert');
+            const confirmationList = document.getElementById('confirmation_list');
+            const phaseSelect = document.getElementById('phase_override');
+            const checklistContainer = document.getElementById('negotiation_checklist_container');
+
+
+            generateBtn.addEventListener('click', async function () {
+                const emailText = document.getElementById('email_text').value.trim();
+                const senderName = document.getElementById('sender_name').value.trim();
+                const userInstruction = document.getElementById('user_instruction').value.trim();
+                const companyName = document.getElementById('company_name').value;
+                const phaseOverride = document.getElementById('phase_override').value;
+                const addC1 = document.getElementById('add_c1').checked;
+
+                if (!emailText) {
+                    alert('メール本文を入力してください。');
+                    return;
+                }
+
+                generateBtn.disabled = true;
+                generateBtn.textContent = '生成中...';
+
+                try {
+                    const response = await fetch('/generate', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                        },
+                        body: JSON.stringify({
+                            email_text: emailText,
+                            sender_name: senderName,
+                            user_instruction: userInstruction,
+                            company_name: companyName,
+                            phase_override: phaseOverride || null,
+                            add_c1: addC1,
+                            negotiation_status: getNegotiationStatus()
+                        })
+                    });
+
+                    if (!response.ok) {
+                        const errorText = await response.text();
+                        throw new Error(`Server returned ${response.status}: ${errorText.substring(0, 100)}...`);
+                    }
+
+                    const data = await response.json();
+
+                    if (data.error) {
+                        alert(data.error);
+                        return;
+                    }
+
+                    // Auto-fill names if they were empty
+                    if (!senderName && data.analysis.recipient_name) {
+                        document.getElementById('sender_name').value = data.analysis.recipient_name;
+                    }
+
+                    // Display results
+                    const subjectInput = document.getElementById('output_subject');
+                    const bodyInput = document.getElementById('output_body');
+
+                    subjectInput.value = data.subject;
+                    bodyInput.value = data.body;
+
+                    // Remove readonly to allow editing
+                    subjectInput.removeAttribute('readonly');
+                    bodyInput.removeAttribute('readonly');
+
+                    // Show AI badge if AI was used
+                    const aiBadge = document.getElementById('ai_badge');
+                    const aiErrorAlert = document.getElementById('ai_error_alert');
+
+                    if (data.ai_generated) {
+                        aiBadge.classList.remove('hidden');
+                    } else {
+                        aiBadge.classList.add('hidden');
+                    }
+
+                    // Show AI error if any
+                    if (data.ai_error) {
+                        document.getElementById('ai_error_message').textContent = data.ai_error;
+                        aiErrorAlert.classList.remove('hidden');
+                    } else {
+                        aiErrorAlert.classList.add('hidden');
+                    }
+
+                    // Display confirmation items if any
+                    if (data.needs_confirmation && data.confirmation_items.length > 0) {
+                        confirmationList.innerHTML = '';
+                        data.confirmation_items.forEach(item => {
+                            const li = document.createElement('li');
+                            li.textContent = item;
+                            confirmationList.appendChild(li);
+                        });
+                        confirmationAlert.classList.remove('hidden');
+                    } else {
+                        confirmationAlert.classList.add('hidden');
+                    }
+
+                    // Display analysis
+                    const analysis = data.analysis;
+                    document.getElementById('analysis_phase').textContent =
+                        `${analysis.phase} - ${analysis.phase_description}`;
+                    document.getElementById('analysis_confidence').textContent =
+                        `${analysis.confidence}%`;
+                    document.getElementById('analysis_sender').textContent =
+                        analysis.sender_name || '（未検出）';
+                    document.getElementById('analysis_recipient').textContent =
+                        analysis.recipient_name || '（未検出）';
+                    document.getElementById('analysis_dates').textContent =
+                        analysis.dates_mentioned.length > 0 ? analysis.dates_mentioned.join(', ') : '（なし）';
+                    document.getElementById('analysis_reward').textContent =
+                        analysis.reward_info || '（未検出）';
+                    document.getElementById('analysis_media').textContent =
+                        analysis.media_type || '（未検出）';
+                    document.getElementById('analysis_inquiries').textContent =
+                        analysis.specific_inquiries.length > 0 ? analysis.specific_inquiries.join(', ') : '（なし）';
+
+                    // Update checklist
+                    if (analysis.negotiation_status) {
+                        updateChecklist(analysis.negotiation_status);
+                    }
+
+                    resultSection.classList.remove('hidden');
+                    resultSection.scrollIntoView({ behavior: 'smooth' });
+
+                } catch (error) {
+                    console.error('Detailed Error:', error);
+                    alert('エラーが発生しました：' + (error.message || error) + '\nコンソールログをご確認ください。');
+                } finally {
+                    generateBtn.disabled = false;
+                    generateBtn.innerHTML = '<span class="btn-icon">✨</span> 返信を生成';
+                }
+            });
+
+            // Copy functionality
+            document.querySelectorAll('.btn-copy').forEach(btn => {
+                btn.addEventListener('click', async function () {
+                    const targetId = this.dataset.target;
+                    const targetEl = document.getElementById(targetId);
+
+                    // Input/textarea use value, others use textContent
+                    const text = targetEl.value || targetEl.textContent;
+
+                    try {
+                        await navigator.clipboard.writeText(text);
+
+                        // Visual feedback
+                        const originalText = this.textContent;
+                        this.textContent = '✅';
+                        setTimeout(() => {
+                            this.textContent = originalText;
+                        }, 2000);
+                    } catch (err) {
+                        console.error('Failed to copy text: ', err);
+                        alert('コピーに失敗しました');
+                    }
+                });
+            });
+
+            // Helper to get checklist status
+            function getNegotiationStatus() {
+                const status = {};
+                checklistContainer.querySelectorAll('input[type="checkbox"]').forEach(cb => {
+                    status[cb.dataset.key] = cb.checked;
+                });
+                return status;
+            }
+
+            // Helper to update checklist from analysis
+            function updateChecklist(status) {
+                for (const key in status) {
+                    const cb = document.getElementById(`check_${key}`);
+                    if (cb) {
+                        cb.checked = status[key];
+                    }
+                }
+            }
+        });
+    </script>
+</body>
+
+</html>

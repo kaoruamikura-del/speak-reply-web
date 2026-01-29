@@ -1,0 +1,22 @@
+# Python caches
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Environment variables (SECRET - DO NOT UPLOAD)
+.env
+
+# Virtual environment
+venv/
+env/
+.venv/
+
+# Local metadata
+.gemini/
+.DS_Store
+
+# Temporary test/repro scripts
+repro_*.py
+verify_*.py
+tests/
+.pytest_cache/

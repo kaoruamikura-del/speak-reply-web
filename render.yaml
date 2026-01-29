@@ -1,0 +1,11 @@
+services:
+  - type: web
+    name: speak-reply-web
+    env: python
+    buildCommand: pip install -r requirements.txt
+    startCommand: gunicorn app.main:app
+    envVars:
+      - key: OPENAI_API_KEY
+        sync: false # Set this manually in Render dashboard
+      - key: OPENAI_MODEL
+        value: gpt-4o-mini
